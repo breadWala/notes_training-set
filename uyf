@@ -1,0 +1,237 @@
+# URDF: Understanding Link Geometry, Joint Origins, and Collision
+
+## Important Concept
+
+A **link’s geometry is defined in the coordinate frame of that link**, not in the world frame.
+
+The position of a link in the robot is determined by the **joint origin**, while the position of the geometry inside that link is determined by the **geometry origin**.
+
+---
+
+# Example: `shoulder_link`
+
+```xml
+<link name="shoulder_link">
+    <visual>
+        <geometry>
+            <cylinder length="0.5" radius="0.1"/>
+        </geometry>
+        <origin xyz="0 0 0.25"/>
+    </visual>
+</link>
+```
+
+A cylinder of length `0.5` is centered on the link frame by default.
+
+Without an origin:
+
+```text
+z = -0.25 to +0.25
+```
+
+With:
+
+```xml
+<origin xyz="0 0 0.25"/>
+```
+
+the cylinder is shifted upward.
+
+Final position:
+
+```text
+bottom = 0
+top    = 0.5
+```
+
+This means the **link frame is located at the bottom of the cylinder**.
+
+---
+
+# Joint Placement
+
+```xml
+<joint name="joint1">
+    <parent link="base_link"/>
+    <child link="shoulder_link"/>
+    <origin xyz="0 0 0.1"/>
+</joint>
+```
+
+This places the **shoulder_link frame** at `z = 0.1` relative to `base_link`.
+
+Because the shoulder cylinder begins at `z = 0` in its own frame, its bottom is exactly at the joint location.
+
+---
+
+# Base Link Example
+
+```xml
+<box size="0.4 0.4 0.1"/>
+<origin xyz="0 0 0.05"/>
+```
+
+The box extends from:
+
+```text
+bottom = 0
+top    = 0.1
+```
+
+Since the shoulder frame is placed at `z = 0.1`, the shoulder cylinder starts exactly where the base ends.
+
+The two links **touch perfectly**.
+
+---
+
+# Visual vs Collision Geometry
+
+Adding a `<collision>` element **does not move the link**.
+
+Example:
+
+```xml
+<collision>
+    <geometry>
+        <box size="0.4 0.4 0.1"/>
+    </geometry>
+    <origin xyz="0 0 0.05"/>
+</collision>
+```
+
+Collision geometry only tells MoveIt and other planning tools:
+
+> “Use this shape when checking collisions.”
+
+The link position is still determined by:
+
+- joint origin,
+- visual origin,
+- collision origin.
+
+---
+
+# Why the Forearm Looks Different
+
+Visual geometry:
+
+```xml
+<cylinder length="0.5"/>
+<origin xyz="0 0 0.25"/>
+```
+
+Collision geometry:
+
+```xml
+<cylinder length="0.1"/>
+<origin xyz="0 0 0.05"/>
+```
+
+Visual occupies:
+
+```text
+0.0 → 0.5
+```
+
+Collision occupies:
+
+```text
+0.0 → 0.1
+```
+
+The collision model is intentionally simplified to reduce computation during motion planning.
+
+---
+
+# Why Links May Appear to Overlap
+
+Example:
+
+`elbow_link`
+
+```xml
+<cylinder length="0.1"/>
+<origin xyz="0 0 0.05"/>
+```
+
+Occupies:
+
+```text
+0.0 → 0.1
+```
+
+Joint connecting elbow to forearm:
+
+```xml
+<joint name="joint4">
+    <origin xyz="0 0 0.1"/>
+</joint>
+```
+
+`forearm_link` collision:
+
+```xml
+<cylinder length="0.1"/>
+<origin xyz="0 0 0.05"/>
+```
+
+Occupies:
+
+```text
+0.0 → 0.1
+```
+
+After applying the joint offset:
+
+```text
+0.1 → 0.2
+```
+
+Therefore:
+
+```text
+elbow:   0.0 → 0.1
+forearm: 0.1 → 0.2
+```
+
+They **touch at a surface**; they do not mathematically overlap.
+
+---
+
+# Why RViz Sometimes Shows Overlap
+
+RViz may display two touching surfaces as slightly intersecting because of:
+
+- rendering thickness,
+- depth buffering,
+- anti-aliasing,
+- limited visual precision.
+
+This is usually a visualization artifact, not a URDF error.
+
+---
+
+# Useful Test
+
+Move the forearm collision origin:
+
+```xml
+<origin xyz="0 0 0.15"/>
+```
+
+Now the collision cylinder occupies:
+
+```text
+0.15 → 0.25
+```
+
+A visible gap should appear, confirming that the previous “overlap” was only due to rendering.
+
+---
+
+# Key Insight
+
+- **Visual geometry** → what humans see in RViz.
+- **Collision geometry** → what MoveIt and collision checkers use.
+- Adding collision geometry does **not** affect the placement of links.
+- Link placement is controlled by **joint origins and geometry origins**.
