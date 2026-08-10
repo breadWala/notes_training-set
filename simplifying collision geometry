@@ -235,3 +235,32 @@ A visible gap should appear, confirming that the previous “overlap” was only
 - **Collision geometry** → what MoveIt and collision checkers use.
 - Adding collision geometry does **not** affect the placement of links.
 - Link placement is controlled by **joint origins and geometry origins**.
+
+
+
+
+<link name="shoulder_link">
+        <visual>
+            <geometry>
+                <cylinder length="0.5" radius="0.1" />
+            </geometry>
+            <origin xyz="0 0 0.25" rpy="0 0 0" />
+            <material name="blue" />
+        </visual>
+        <collision>
+        <geometry>
+                <box size="0.2 0.2 0.5"/>
+            </geometry>
+            <origin xyz="0 0 0.25" rpy="0 0 0" />
+            </collision>
+    </link>
+Here , we can see i have reduced the collision geometry so as to make it  more computationallly efficient 
+
+Now since we have done this for shoulder link , we would also do so for other joints as well 
+     
+    
+Here we have changed the collision so as to reduce computational cost and the visual remains the same 
+
+
+
+
