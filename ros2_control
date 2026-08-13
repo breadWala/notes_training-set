@@ -1,0 +1,79 @@
+# Joint State Broadcaster (ROS 2 Control)
+
+## What it is
+
+The **Joint State Broadcaster** is a controller provided by **ros2_control** that **reads the current state of all robot joints from the hardware interface and publishes them on the `/joint_states` topic**.
+
+It is a **read-only broadcaster** — it does **not command or move the robot**.
+
+## Data it publishes
+
+For each joint, it publishes:
+
+* **Position**
+* **Velocity**
+* **Effort (torque/force)**
+
+These values come from the robot hardware interface (or a simulated hardware interface).
+
+## Why it is needed
+
+Many ROS 2 tools depend on the `/joint_states` topic:
+
+* **RViz** – to visualize the robot in its current pose.
+* **robot_state_publisher** – to compute and publish TF transforms for all links.
+* **MoveIt** – to know the current joint configuration for planning.
+* Monitoring and debugging tools.
+
+Without the Joint State Broadcaster, the robot model may not update in RViz even if the hardware is moving.
+
+## Data flow
+
+Application / Planner (MoveIt, teleop, etc.)
+|
+v
+Joint Trajectory Controller
+|
+v
+Hardware Interface
+|
+v
+Joint State Broadcaster
+|
+v
+/joint_states
+|
+v
+robot_state_publisher
+|
+v
+TF Frames
+|
+v
+RViz
+
+## Typical controller configuration
+
+```yaml
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+```
+
+## Loading it
+
+```bash
+ros2 control load_controller --set-state active joint_state_broadcaster
+```
+
+or through a launch file using the controller manager.
+
+## Important distinction
+
+* **Joint State Broadcaster:** publishes joint positions, velocities, and efforts.
+* **Joint Trajectory Controller:** receives desired joint trajectories and sends commands to the hardware.
+
+The broadcaster reports **what the robot is currently doing**, while the trajectory controller decides **what the robot should do**.
